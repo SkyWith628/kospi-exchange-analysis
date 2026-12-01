@@ -7,7 +7,7 @@
 ## What it does
 
 1. `01_data_to_db.R`: Yahoo Finance에서 USD/KRW(`KRW=X`)와 코스피(`^KS11`) 일별 종가를 받아(2021-02~2026-06) 이동평균·래그·변동성 파생변수를 만들고 MySQL 3개 테이블(`exchange_rate`, `kospi`, `exchange_kospi`)에 저장합니다.
-2. `database.sql`: 같은 스키마와 분석용 조회 쿼리. 날짜를 PK로 둬서 재실행해도 중복 행이 쌓이지 않게 했습니다.
+2. `database.sql`: 같은 스키마와 분석용 조회 쿼리 5개. 날짜가 PK이고, 적재 스크립트는 테이블을 비운 뒤 다시 넣기 때문에 재실행해도 행이 중복되지 않습니다.
 3. `02_final_analysis.R`: DB에서 읽어 회귀(lm), 로지스틱 회귀, Decision Tree / Random Forest 비교, K-means, k-NN, 연관규칙(apriori), 감성분석을 수업 챕터 순서대로 돌리고 차트 12장을 저장합니다.
 
 `data/merged_data.csv`는 1번 스크립트가 만든 병합 데이터(1,138일)라서 DB 없이도 내용을 볼 수 있습니다.
