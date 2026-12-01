@@ -12,6 +12,8 @@
 
 📄 논문 전문: [`paper/paper_kr.pdf`](paper/paper_kr.pdf) · 📓 분석 코드: [`analysis.ipynb`](analysis.ipynb) · 📅 개발 기간: 2025.09 ~ 2025.12
 
+후속 작업: 다음 학기(2026-1) 빅데이터 수업에서 같은 질문을 일별 데이터 + R + MySQL로 다시 본 기말 프로젝트는 [`r-bigdata/`](r-bigdata/)에 있습니다.
+
 ---
 
 ## 📈 한눈에 보는 결과 (Demo)
