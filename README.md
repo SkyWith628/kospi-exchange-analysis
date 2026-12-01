@@ -1,172 +1,85 @@
-# 📊 원/달러 환율이 코스피에 미치는 영향 분석
+# 원/달러 환율이 코스피에 미치는 영향 분석
 
-> **2016~2025년 KOSPI 지수와 USD/KRW 환율(월별)로 "환율 변동이 코스피 수익률에 미치는 영향"을 정량 분석한 시계열 데이터 분석 프로젝트.** 상관분석 → 회귀 → PCA → ARIMA 예측까지 수행하고 **KIPS 학술발표대회 양식 논문**으로 정리했습니다.
-
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?style=flat&logo=python&logoColor=white)
-![pandas](https://img.shields.io/badge/pandas-150458?style=flat&logo=pandas&logoColor=white)
-![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=flat&logo=scikitlearn&logoColor=white)
-![statsmodels](https://img.shields.io/badge/statsmodels-8CAAE6?style=flat)
-![scipy](https://img.shields.io/badge/scipy-8CAAE6?style=flat&logo=scipy&logoColor=white)
-![Jupyter](https://img.shields.io/badge/Jupyter-F37626?style=flat&logo=jupyter&logoColor=white)
-![Paper](https://img.shields.io/badge/KIPS-학술발표_논문-2E7D32?style=flat)
-
-📄 논문 전문: [`paper/paper_kr.pdf`](paper/paper_kr.pdf) · 📓 분석 코드: [`analysis.ipynb`](analysis.ipynb) · 📅 개발 기간: 2025.09 ~ 2025.12
-
-후속 작업: 다음 학기(2026-1) 빅데이터 수업에서 같은 질문을 일별 데이터 + R + MySQL로 다시 본 기말 프로젝트는 [`r-bigdata/`](r-bigdata/)에 있습니다.
-
----
-
-## 📈 한눈에 보는 결과 (Demo)
+2016~2025년 월별 KOSPI 지수와 원/달러 환율로 "환율이 오르면 코스피 수익률은 어떻게 되는가"를 상관·회귀·PCA·ARIMA로 분석하고, KIPS 학술발표 양식 논문으로 정리해 학과 세미나에서 발표했습니다.
 
 ![분석 결과 시각화](assets/results.png)
 
-> 환율 수익률과 코스피 수익률은 **세 가지 상관계수 모두에서 음(-)의 관계**를 보였고, 회귀로 그 크기를 정량화했습니다.
+## Overview
 
-| 핵심 발견 | 수치 |
-|---|---|
-| 환율↑ → 코스피 수익률↓ (Pearson) | **−0.407** |
-| 회귀계수 β₁ (환율 1%↑ 시 코스피 수익률 변화) | **−0.856** |
-| 환율이 설명하는 코스피 수익률 변동 (R²) | **16.6%** |
-| ARIMA(1,1,1) 향후 6개월 KOSPI 예측 | **완만한 상승 추세** |
+환율과 주가가 반대로 움직인다는 말은 흔하지만, 얼마나 그런지 직접 숫자로 확인해 보고 싶었습니다. 지수(900~4,100pt)와 환율(950~1,460원)은 단위가 달라 그대로 비교하면 관계가 가려지기 때문에, 둘 다 수익률(변화율)로 바꿔서 봤습니다.
 
----
+| | |
+| --- | --- |
+| 기간 | 2025.09 ~ 12 |
+| 팀 | 개인 (데이터 분석 수업 프로젝트) |
+| 결과 | KIPS 양식 논문 1편, 학과 세미나 발표, 환율 수익률과 코스피 수익률의 음의 상관(Pearson −0.407) 확인 |
 
-## 🧩 연구 질문
+연구 질문은 세 가지였습니다.
 
-1. 환율 변동과 코스피 수익률 사이에 상관성이 존재하는가?
+1. 환율 변동과 코스피 수익률 사이에 상관이 있는가?
 2. 환율 수익률이 코스피 수익률을 얼마나 설명하는가?
-3. 시계열 예측에서 두 변수의 관계는 어떤 패턴을 보이는가?
+3. 시계열로 보면 두 변수는 어떤 패턴을 보이는가?
 
-데이터의 "수준(level)"끼리 비교하면 스케일 차이로 관계가 가려지므로, **수익률(변화율)**로 변환해 두 자산의 동적 관계를 본 것이 핵심 관점입니다.
+## Tech Stack
 
----
+| 영역 | 사용 기술 |
+| --- | --- |
+| 데이터 처리 | pandas, numpy |
+| 통계 | scipy (상관), scikit-learn (회귀, PCA), statsmodels (ADF, ARIMA) |
+| 시각화 | matplotlib |
+| 환경 | Jupyter (Google Colab) |
 
-## 🛠️ 기술 스택 & 선정 이유
+데이터는 Investing.com의 KOSPI 지수와 USD/KRW 월별 종가(2016.01~2025.11, 119개월)입니다.
 
-| 분류 | 기술 | 선정 이유 (왜) |
-|---|---|---|
-| 데이터 처리 | **pandas / numpy** | 시계열 정렬·결측 처리·수익률 변환을 벡터 연산으로 간결하게 |
-| 상관분석 | **scipy.stats** | Pearson·Spearman·Kendall 세 가지를 한 번에 — 선형/순위 관계를 교차 검증 |
-| 회귀분석 | **scikit-learn** | 단순 선형회귀로 β·R²를 표준 API로 산출, 설명 가능성 확보 |
-| 차원축소 | **scikit-learn (PCA)** | 4개 변수의 변동을 소수 주성분으로 압축해 구조를 해석 |
-| 시계열 예측 | **statsmodels (ADF·ARIMA)** | 정상성 검정(ADF)부터 ARIMA까지 통계적 시계열 분석을 한 패키지로 |
-| 시각화 | **matplotlib** | 상관 히트맵·회귀선·예측 구간 시각화 |
+## Getting Started
 
-> 데이터 출처: **Investing.com**의 KOSPI 지수 / USD/KRW 월별 종가 (2016.01 ~ 2025.11, 119개월).
+```bash
+pip install pandas numpy scipy scikit-learn statsmodels matplotlib jupyter
+jupyter notebook analysis.ipynb
+```
 
----
+노트북은 Colab에서 작성해서 `google.colab`으로 파일을 올린 뒤, 두 원본(`data/kospi.csv`, `data/usd_krw.csv`)을 합쳐 월별 종가와 수익률을 담은 `LHR.csv`를 읽습니다. 이 병합 파일은 레포에 없어서, 지금은 노트북을 그대로 다시 돌릴 수 없습니다. 아래 수치는 모두 노트북에 저장된 실행 결과입니다.
 
-## 🔬 분석 파이프라인
+## Analysis Pipeline
 
 ```mermaid
 flowchart LR
-    A[데이터 수집<br/>KOSPI · USD/KRW 월별 종가] --> B[전처리<br/>결측 제거 · 수익률 변환]
+    A[월별 종가<br/>KOSPI · USD/KRW] --> B[수익률 변환]
     B --> C[IQR 이상치 제거<br/>119 → 108개월]
-    C --> D[정규화<br/>Min-Max · Z-score]
-    D --> E[상관분석<br/>Pearson·Spearman·Kendall]
-    E --> F[회귀분석<br/>환율수익률 → 코스피수익률]
-    F --> G[PCA<br/>주성분 2개]
-    G --> H[ADF 정상성 검정<br/>→ 1차 차분]
-    H --> I[ARIMA 1,1,1<br/>향후 6개월 예측]
+    C --> D[상관분석<br/>Pearson · Spearman · Kendall]
+    D --> E[회귀<br/>환율 수익률 → 코스피 수익률]
+    E --> F[PCA]
+    F --> G[ADF 정상성 검정<br/>→ 1차 차분]
+    G --> H[ARIMA 1,1,1<br/>6개월 예측]
 ```
 
----
+## Results
 
-## 📊 분석 결과 / 성능 지표
+| 분석 | 결과 |
+| --- | --- |
+| 상관 (환율 수익률 vs 코스피 수익률) | Pearson −0.407, Spearman −0.427, Kendall −0.291 |
+| 회귀 | β₁ −0.856, R² 0.166 |
+| PCA | PC1 36.97%, PC2 34.98% (합계 약 72%) |
+| ARIMA(1,1,1), KOSPI 종가 | AR.L1 0.863 (p=0.004), MA.L1 −0.776 (p=0.021), 향후 6개월 4,162 → 4,401pt |
 
-> 아래 수치는 모두 [`analysis.ipynb`](analysis.ipynb) 실행 산출값입니다.
+- 세 상관계수가 모두 음수라 "환율이 오르면 코스피 수익률은 내린다"는 방향은 일관됩니다. 환율 수익률이 1% 오를 때 코스피 수익률은 평균 약 0.86%p 내립니다.
+- 다만 R²가 0.166이라, 환율 하나로 설명되는 코스피 수익률 변동은 약 17%뿐입니다. 금리나 외국인 수급 같은 다른 요인을 넣는 것이 다음 과제입니다.
 
-### 1) 상관분석 — 환율 수익률 vs 코스피 수익률
+## Design Decisions
 
-| 상관계수 | 값 | 해석 |
-|---|---|---|
-| Pearson | **−0.407** | 선형적 음의 상관 |
-| Spearman | **−0.427** | 순위 기준 음의 상관 |
-| Kendall | **−0.291** | 순위 일치도 기준 음의 상관 |
+**1. 수준이 아니라 수익률로 비교했습니다.**
+지수와 환율의 원래 값으로 비교하면 단위와 추세 차이 때문에 관계가 잘 보이지 않습니다. 둘 다 월별 수익률로 바꾸자 음의 상관이 분명하게 드러났습니다. 대신 "코스피가 몇 포인트일 때 환율이 얼마"처럼 수준에 대한 질문에는 답하지 못합니다.
 
-→ 세 지표 모두 음수로 **"환율이 오르면 코스피 수익률은 내린다"**는 방향이 일관되게 확인됨.
+**2. ARIMA 전에 정상성부터 검정했습니다.**
+원래 종가는 ADF 검정에서 KOSPI p=0.647, USD/KRW p=0.908로 둘 다 비정상이었습니다. 1차 차분 후 환율은 정상이 됐고, KOSPI는 p=0.052로 5% 경계에 걸렸습니다. 그래서 d=1인 ARIMA(1,1,1)을 쓰고, 이미 정상인 수익률 시계열에는 ARIMA(1,0,1)을 따로 돌려 교차 확인했습니다.
 
-### 2) 회귀분석 (환율 수익률 → 코스피 수익률)
+**3. 이상치는 IQR로 걸렀습니다.**
+극단적인 달 몇 개가 회귀 기울기를 끌고 가지 않도록 IQR 기준으로 119개월 중 11개월을 뺐습니다. 회귀는 안정됐지만, 급변 구간의 관계는 분석에서 빠졌습니다.
 
-| 지표 | 값 |
-|---|---|
-| 회귀계수 β₁ | **−0.8562** |
-| 절편 β₀ | 0.0094 |
-| 결정계수 R² | **0.1660** |
+## Follow-up
 
-→ 환율 수익률 1% 상승 시 코스피 수익률 평균 약 0.86%p 하락. 환율 단독으로 코스피 수익률 변동의 **약 16.6%**를 설명 (나머지는 환율 외 요인 — 단일 변수 모델의 한계).
+다음 학기(2026-1) 빅데이터 수업에서 같은 질문을 일별 데이터, R, MySQL로 다시 봤습니다. 결론은 "환율 지표만으로 코스피 지수를 예측하는 데는 실패했다"였고, 그 이유를 확인한 기록이 [r-bigdata/](r-bigdata/README.md)에 있습니다.
 
-### 3) PCA (주성분 분석)
+## Documentation
 
-| 주성분 | 설명 분산 비율 | 주요 구성 |
-|---|---|---|
-| PC1 | **36.97%** | 코스피 수익률(+0.72) vs 환율 수익률(−0.52) — 단기 변동 축 |
-| PC2 | **34.98%** | 코스피·환율 수준(close) 중심 — 장기 추세 축 |
-
-→ 두 주성분이 전체 변동의 **약 72%** 설명.
-
-### 4) ARIMA(1,1,1) 시계열 예측 (KOSPI 종가)
-
-| 항목 | 값 |
-|---|---|
-| 모델 | ARIMA(1,1,1) · 관측치 119 |
-| AR.L1 / MA.L1 | 0.863 (p=0.004) / −0.776 (p=0.021) — 둘 다 유의 |
-| AIC / BIC | 1502.4 / 1510.7 |
-| 향후 6개월 예측 | 4,162 → 4,401pt (**완만한 상승**) |
-
-**결론** — 환율은 코스피의 *절대 수준*보다 *단기 수익률 변동*에 영향을 주는 핵심 요인이며, 음(-)의 관계가 세 상관계수·회귀에서 일관되게 나타났다.
-
----
-
-## 🔧 트러블슈팅 / 의사결정
-
-| 문제 | 해결 |
-|---|---|
-| KOSPI(900~4,100pt)와 환율(950~1,460원)은 스케일이 달라 직접 비교 불가 | **수익률 변환 + 정규화**로 동적 관계 비교 → 음의 상관이 명확히 드러남 |
-| 이상치·노이즈로 회귀 왜곡 우려 | **IQR 기반 이상치 제거** (119 → 108개월)로 회귀 안정화 |
-| 원시 시계열은 비정상(Non-Stationary) → ARIMA 신뢰 불가 | **ADF 검정**으로 비정상 확인 후 **1차 차분**으로 정상성 확보 |
-
-<details>
-<summary><b>왜 ARIMA(1,1,1)이고, 정상성 근거는?</b> (펼치기)</summary>
-
-- **ADF 검정 (원시 종가):** KOSPI p=0.647, USD/KRW p=0.908 → 둘 다 p≥0.05로 **비정상**.
-- **1차 차분 후:** USD/KRW p≈3.1e-12 (정상), KOSPI 차분 p=0.0518로 5% 경계선 → ARIMA의 `d=1`(1차 차분) 채택 근거.
-- **차수 선택:** 차분(d=1) 후 AR(1)·MA(1)을 적용한 ARIMA(1,1,1)에서 AR.L1·MA.L1 계수가 모두 통계적으로 유의(p<0.05).
-- **참고:** 수익률 시계열은 이미 정상(ADF p<1e-4)이라, 수익률에는 차분이 불필요한 ARIMA(1,0,1)을 별도로 적용해 교차 확인함.
-
-</details>
-
----
-
-## ▶️ 재현 방법
-
-```bash
-git clone https://github.com/SkyWith628/kospi-exchange-analysis.git
-cd kospi-exchange-analysis
-
-pip install pandas numpy scipy scikit-learn statsmodels matplotlib jupyter
-jupyter notebook analysis.ipynb   # 셀을 위에서부터 순서대로 실행
-```
-
-```
-kospi-exchange-analysis/
-├── analysis.ipynb       # 전처리 → 상관 → 회귀 → PCA → ARIMA 전체 분석
-├── data/
-│   ├── kospi.csv        # KOSPI 지수 월별 종가 (Investing.com)
-│   └── usd_krw.csv      # USD/KRW 환율 월별 종가
-├── paper/paper_kr.pdf   # KIPS 학술발표대회 양식 논문
-└── assets/results.png   # 분석 결과 시각화
-```
-
----
-
-## 🪞 회고 & 학술발표 성과
-
-- **수준이 아닌 수익률로 보기**: 절대 수준 비교에선 안 보이던 음의 상관이 수익률 변환 후 드러난 것이 가장 큰 배움. 같은 데이터도 어떤 표현으로 보느냐가 결론을 바꾼다는 점을 체감.
-- **통계적 가정의 중요성**: ARIMA를 쓰기 전 ADF로 정상성을 먼저 검정하는 절차의 필요성을 직접 경험. "모델을 돌리기 전에 데이터의 전제를 검증한다"는 습관을 들임.
-- **한계 인식**: R²=0.166은 환율이 단일 요인으로는 설명력이 제한적임을 보여줌 → 금리·외국인 수급 등 다변량 확장이 후속 과제.
-- **학술발표**: 본 분석을 **KIPS(한국정보처리학회) 학술발표대회 양식 논문**([`paper/paper_kr.pdf`](paper/paper_kr.pdf))으로 정리 — 연구 질문 설정부터 결론 도출까지 학술 형식으로 구조화.
-
----
-
-*인덕대학교 컴퓨터소프트웨어학과 · 2025 데이터분석 프로젝트 (KIPS 학술발표 양식 논문 포함)*
+- [논문 전문 (PDF)](paper/paper_kr.pdf) · [분석 노트북](analysis.ipynb) · [후속 분석 (R + MySQL)](r-bigdata/README.md)
